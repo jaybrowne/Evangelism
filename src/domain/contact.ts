@@ -1,0 +1,88 @@
+import { z } from 'zod';
+
+export const contactSchema = z.object({
+  dateAdded: z.string(),
+  type: z.string().refine((value) => value.trim().length > 0, 'Choose a contact type.'),
+  sendCompassionCards: z.string(),
+  cardTypes: z.string(),
+  name: z.string(),
+  cardNumber: z.string(),
+  few: z.string(),
+  memberContact: z.string(),
+  amcContact: z.string(),
+  description: z.string(),
+  address: z.string(),
+  phone: z.string(),
+  familyStatus: z.string(),
+  cardsWeek1: z.string(),
+  cardsWeek2: z.string(),
+  cardsWeek3: z.string(),
+  additionalCards: z.string(),
+  totalCardCount: z.string(),
+  otherActions: z.string(),
+  needVisit: z.string(),
+  visitDate: z.string(),
+  visitNotes: z.string(),
+  bibleStudyStatus: z.string(),
+  studyStartDate: z.string(),
+  studyNotes: z.string(),
+  studyProgress: z.string(),
+  hth: z.string(),
+  hthSignupDate: z.string(),
+  outcome: z.string(),
+  outcomeDate: z.string(),
+  whyContact: z.string(),
+  whyFew: z.string(),
+});
+
+export type Contact = z.infer<typeof contactSchema>;
+export type ContactId = string;
+
+export type ContactRecord = Contact & {
+  id: ContactId;
+  deletedAt: string | null;
+};
+
+export type ContactPatch = Partial<Contact>;
+
+export function contactDisplayName(contact: ContactRecord): string {
+  if (contact.name.trim()) return contact.name;
+  return `Unnamed contact — ${contact.type || 'Type not set'} (${contact.id.slice(-8)})`;
+}
+
+export function emptyContact(): Contact {
+  return {
+    dateAdded: '',
+    type: '',
+    sendCompassionCards: '',
+    cardTypes: '',
+    name: '',
+    cardNumber: '',
+    few: '',
+    memberContact: '',
+    amcContact: '',
+    description: '',
+    address: '',
+    phone: '',
+    familyStatus: '',
+    cardsWeek1: '',
+    cardsWeek2: '',
+    cardsWeek3: '',
+    additionalCards: '',
+    totalCardCount: '',
+    otherActions: '',
+    needVisit: '',
+    visitDate: '',
+    visitNotes: '',
+    bibleStudyStatus: '',
+    studyStartDate: '',
+    studyNotes: '',
+    studyProgress: '',
+    hth: '',
+    hthSignupDate: '',
+    outcome: '',
+    outcomeDate: '',
+    whyContact: '',
+    whyFew: '',
+  };
+}
