@@ -8,6 +8,7 @@ const links = [
   { to: '/follow-ups', label: 'Follow-ups' },
   { to: '/cards', label: 'Card queue' },
   { to: '/reports', label: 'Reports' },
+  { to: '/settings', label: 'Settings' },
 ];
 
 export function AppShell() {

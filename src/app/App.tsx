@@ -8,6 +8,7 @@ import { DashboardPage } from '../components/dashboard/DashboardPage';
 import { WorkflowPage } from '../components/followups/WorkflowPage';
 import { ReportsPage } from '../components/reports/ReportsPage';
 import { VolunteersPage } from '../components/volunteers/VolunteersPage';
+import { SettingsPage } from '../components/settings/SettingsPage';
 import { SheetSessionProvider } from '../hooks/SheetSessionContext';
 
 const queryClient = new QueryClient({
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="volunteers" element={<VolunteersPage />} />
             <Route path="cards" element={<WorkflowPage kind="cards" />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

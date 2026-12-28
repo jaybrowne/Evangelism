@@ -7,7 +7,6 @@ import { useSheetSession } from '../../hooks/sheetSession';
 import { createWorkflowTabs, inspectWorkflow, WorkflowSheet } from '../../lib/workflowSheet';
 import { cardQueueCsv } from '../../lib/cardCsv';
 import { FollowUpForm } from './FollowUpForm';
-import { SettingsPanel } from '../settings/SettingsPanel';
 import { resolveWorkflowUser } from '../../domain/workflowIdentity';
 import { localActor } from '../../repositories/LocalRepository';
 import type { WorkflowRepository } from '../../repositories/WorkflowRepository';
@@ -42,25 +41,6 @@ export function WorkflowPage({ kind }: { kind: 'cards' | 'followups' }) {
     queryKey: ['contacts', mode, {}],
     queryFn: () => repository.listContacts(),
     enabled: Boolean(service),
-  });
-  const emailSettings = useQuery({
-    queryKey: ['email-settings', mode],
-    queryFn: () => {
-      if (!service) throw new Error('Service unavailable');
-      return service.getEmailSettings();
-    },
-    enabled: mode === 'local' && Boolean(service),
-  });
-  const emailMutation = useMutation({
-    mutationFn: (settings: Parameters<WorkflowRepository['updateEmailSettings']>[0]) => {
-      if (!service) throw new Error('Service unavailable');
-      return service.updateEmailSettings(settings, actor || localActor);
-    },
-    onSuccess: async () => {
-      setMessage('Email settings saved.');
-      await queryClient.invalidateQueries({ queryKey: ['email-settings'] });
-      setTimeout(() => setMessage(''), 3000);
-    },
   });
   const mutation = useMutation({
     mutationKey: ['workflow-write'],
@@ -169,11 +149,6 @@ export function WorkflowPage({ kind }: { kind: 'cards' | 'followups' }) {
           <p>{mode === 'local' ? 'Actions are recorded as this local device.' : `Signed in as ${session?.identity.email ?? ''}${identity?.user ? ` · ${identity.user.displayName}` : ''}`}</p>
           {identity?.message && <p className="form-error" role="alert">{identity.message}</p>}
         </div>
-        {mode === 'local' && <>
-          {emailSettings.error && <p className="form-error" role="alert">{emailSettings.error.message}</p>}
-          {emailMutation.error && <p className="form-error" role="alert">{emailMutation.error.message}</p>}
-          <SettingsPanel settings={emailSettings.data ?? null} onSave={(settings) => emailMutation.mutateAsync(settings)} disabled={emailMutation.isPending} />
-        </>}
         {kind === 'cards' ? <>
           <div className="spike-actions workflow-print-hidden">
             <button type="button" className="button button-secondary" onClick={() => window.print()}>Print card queue</button>
