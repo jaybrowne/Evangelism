@@ -7,7 +7,6 @@ import { useSheetSession } from '../../hooks/sheetSession';
 import { createWorkflowTabs, inspectWorkflow, WorkflowSheet } from '../../lib/workflowSheet';
 import { cardQueueCsv } from '../../lib/cardCsv';
 import { FollowUpForm } from './FollowUpForm';
-import { VolunteerDirectory } from './VolunteerDirectory';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { resolveWorkflowUser } from '../../domain/workflowIdentity';
 import { localActor } from '../../repositories/LocalRepository';
@@ -170,9 +169,6 @@ export function WorkflowPage({ kind }: { kind: 'cards' | 'followups' }) {
           <p>{mode === 'local' ? 'Actions are recorded as this local device.' : `Signed in as ${session?.identity.email ?? ''}${identity?.user ? ` · ${identity.user.displayName}` : ''}`}</p>
           {identity?.message && <p className="form-error" role="alert">{identity.message}</p>}
         </div>
-        <VolunteerDirectory users={workflow.data.users} service={service}
-          auditActor={actor || `google:${session?.identity.subject ?? ''}`}
-          disabled={workflowWritePending} />
         {mode === 'local' && <>
           {emailSettings.error && <p className="form-error" role="alert">{emailSettings.error.message}</p>}
           {emailMutation.error && <p className="form-error" role="alert">{emailMutation.error.message}</p>}
