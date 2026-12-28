@@ -1,13 +1,18 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { ContactForm } from './ContactForm';
 import type { Contact } from '../../domain/contact';
 import { useSheetSession } from '../../hooks/sheetSession';
 
 export function ContactFormPage() {
-  const { repository, mode } = useSheetSession();
+  const { repository, mode, workflowRepository } = useSheetSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: workflow } = useQuery({
+    queryKey: ['workflow', mode],
+    queryFn: () => workflowRepository.list(),
+    enabled: Boolean(workflowRepository),
+  });
   const mutation = useMutation({
     mutationFn: (contact: Contact) => repository.createContact(contact),
     onSuccess: async (contact) => {
@@ -31,6 +36,7 @@ export function ContactFormPage() {
       <ContactForm
         submitLabel="Save contact"
         isSaving={mutation.isPending}
+        volunteers={workflow?.users}
         onSubmit={async (contact) => {
           mutation.mutate(contact);
         }}

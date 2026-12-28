@@ -9,7 +9,7 @@ import { useSheetSession } from '../../hooks/sheetSession';
 import { ContactActivity } from '../followups/ContactActivity';
 
 export function ContactDetailPage() {
-  const { repository, mode } = useSheetSession();
+  const { repository, mode, workflowRepository } = useSheetSession();
   const { contactId = '' } = useParams();
   const [editing, setEditing] = useState(false);
   const [editSnapshot, setEditSnapshot] = useState<ContactRecord>();
@@ -17,6 +17,11 @@ export function ContactDetailPage() {
   const { data: contact, isPending, error } = useQuery({
     queryKey: ['contact', mode, contactId],
     queryFn: () => repository.getContact(contactId),
+  });
+  const { data: workflow } = useQuery({
+    queryKey: ['workflow', mode],
+    queryFn: () => workflowRepository.list(),
+    enabled: Boolean(workflowRepository) && editing,
   });
   const mutation = useMutation({
     mutationFn: (updated: Contact) => {
@@ -61,6 +66,7 @@ export function ContactDetailPage() {
           initialValue={editSnapshot}
           submitLabel="Save changes"
           isSaving={mutation.isPending}
+          volunteers={workflow?.users}
           onSubmit={async (updated) => { mutation.mutate(updated); }}
           onCancel={() => setEditing(false)}
         />

@@ -3,11 +3,13 @@ import { format } from 'date-fns';
 import { Controller, useForm } from 'react-hook-form';
 import { contactSchema, emptyContact, type Contact } from '../../domain/contact';
 import { fieldOptions } from '../../config/fieldOptions';
+import type { AppUser } from '../../domain/followUp';
 
 type ContactFormProps = {
   initialValue?: Contact;
   submitLabel: string;
   isSaving?: boolean;
+  volunteers?: AppUser[];
   onSubmit: (contact: Contact) => Promise<void>;
   onCancel?: () => void;
 };
@@ -49,7 +51,7 @@ const fieldGroups = [
     fields: [
       { key: 'needVisit', label: 'Need A Visit?', kind: 'select' },
       { key: 'visitDate', label: 'Date of Visit Made', kind: 'date' },
-      { key: 'visitNotes', label: 'Members Who Visited + Notes', kind: 'textarea' },
+      { key: 'visitNotes', label: 'Members Who Visited + Notes', kind: 'volunteer-select' },
     ],
   },
   {
@@ -92,11 +94,13 @@ function isChecked(value: string): boolean {
   return ['true', 'yes', '1', 'x', 'y'].includes(value.trim().toLocaleLowerCase());
 }
 
-export function ContactForm({ initialValue, submitLabel, isSaving, onSubmit, onCancel }: ContactFormProps) {
+export function ContactForm({ initialValue, submitLabel, isSaving, volunteers = [], onSubmit, onCancel }: ContactFormProps) {
   const form = useForm<Contact>({
     resolver: zodResolver(contactSchema),
     defaultValues: initialValue ?? { ...emptyContact(), dateAdded: format(new Date(), 'yyyy-MM-dd') },
   });
+
+  const activeVolunteers = volunteers.filter((v) => v.active === 'true');
 
   return (
     <form
@@ -142,6 +146,18 @@ export function ContactForm({ initialValue, submitLabel, isSaving, onSubmit, onC
                         </div>
                       )}
                     />
+                  ) : field.kind === 'volunteer-select' ? (
+                    <select id={controlId} {...form.register(key)} aria-invalid={Boolean(error)}>
+                      <option value="">Select…</option>
+                      {activeVolunteers.map((volunteer) => (
+                        <option key={volunteer.userId} value={volunteer.displayName}>
+                          {volunteer.displayName}
+                        </option>
+                      ))}
+                      {value && !activeVolunteers.some((v) => v.displayName === value) && (
+                        <option value={value}>Preserve existing: {value}</option>
+                      )}
+                    </select>
                   ) : field.kind === 'select' ? (
                     <select id={controlId} {...form.register(key)} aria-invalid={Boolean(error)}>
                       <option value="">Select…</option>
