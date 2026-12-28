@@ -86,9 +86,11 @@ h2 { font: 700 18px/1.35 "Segoe UI", sans-serif; letter-spacing: -.35px; }
 }
 .button-primary { background: var(--green); color: #fff; }
 .button-primary:hover { background: var(--green-dark); }
-.button-primary:disabled { opacity: .6; cursor: wait; }
+.button-primary:disabled { opacity: .6; cursor: not-allowed; }
+.button-primary:disabled[aria-busy="true"] { cursor: wait; }
 .button-secondary { border-color: var(--line); background: #fff; color: var(--ink); }
 .button-secondary:hover { border-color: #b6c4bc; }
+.button-secondary:disabled { opacity: .6; cursor: not-allowed; }
 .metrics-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .metric-card {
   min-height: 132px; padding: 18px; border: 1px solid var(--line); border-radius: 11px;
@@ -132,6 +134,9 @@ h2 { font: 700 18px/1.35 "Segoe UI", sans-serif; letter-spacing: -.35px; }
 .status-active { background: #e6f0eb; color: var(--green-dark); }
 .text-button { padding: 5px; border: 0; background: transparent; color: #7e6553; font-size: 11px; font-weight: 600; }
 .text-button:hover { text-decoration: underline; }
+.text-button:disabled { opacity: .6; cursor: not-allowed; text-decoration: none; }
+.completion-form { display: grid; gap: 10px; min-width: 250px; margin-top: 10px; }
+.completion-form .spike-actions { margin-top: 0; }
 .table-message { padding: 32px !important; text-align: center; color: #87918b !important; }
 .table-footer { margin: 11px 2px; color: #89938d; font-size: 10px; }
 .contact-form { display: grid; gap: 16px; }
@@ -161,11 +166,49 @@ h2 { font: 700 18px/1.35 "Segoe UI", sans-serif; letter-spacing: -.35px; }
 .detail-card span { display: block; margin-bottom: 9px; color: #89938d; font-size: 10px; }
 .detail-card strong { display: block; overflow-wrap: anywhere; color: #3e4c45; font-size: 12px; font-weight: 600; white-space: pre-wrap; }
 .detail-grid > .muted-copy { grid-column: 1 / -1; margin: 4px 0; }
+.detail-activity { grid-column: 1 / -1; }
+.contact-followup { display: grid; gap: 16px; margin-top: 16px; }
+.directory-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.directory-row label { min-width: 180px; font-size: 12px; }
+.directory-row input { min-height: 39px; padding: 9px 11px; border: 1px solid #dfe5df; border-radius: 7px; }
+.report-section { margin-top: 24px; }
+.report-breakdowns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.report-breakdown { width: 100%; border-collapse: collapse; font-size: 12px; }
+.report-breakdown th, .report-breakdown td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.report-breakdown th:last-child, .report-breakdown td:last-child { text-align: right; }
 .empty-panel { max-width: 560px; margin: 56px auto; padding: 42px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center; }
 .empty-icon { width: 44px; height: 44px; display: grid; place-items: center; margin: 0 auto 15px; border-radius: 50%; background: var(--green-light); color: var(--green); font-size: 20px; }
 .empty-panel h2 { margin: 0 0 9px; }
 .empty-panel p { margin: 0 auto; max-width: 390px; color: #77827b; font-size: 12px; line-height: 1.7; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.volunteer-directory { display: grid; gap: 24px; }
+.directory-section { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.directory-section h3 { margin: 0 0 14px; font: 700 15px "Segoe UI", sans-serif; color: var(--ink); }
+.volunteer-table { width: 100%; border-collapse: collapse; text-align: left; }
+.volunteer-table th { padding: 11px 12px; color: #87918b; background: #fbfcfa; font-size: 10px; font-weight: 700; letter-spacing: .45px; white-space: nowrap; }
+.volunteer-table td { padding: 10px 12px; border-top: 1px solid #eef0ed; color: #59665f; font-size: 12px; vertical-align: middle; }
+.volunteer-table td:first-child { min-width: 160px; }
+.volunteer-table td:nth-child(2), .volunteer-table td:nth-child(3) { min-width: 180px; }
+.table-input { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid #dfe5df; border-radius: 6px; outline: 0; background: #fff; color: var(--ink); font-size: 12px; font-family: inherit; }
+.table-input:focus { border-color: #79a28f; box-shadow: 0 0 0 3px #e6f0eb; }
+.button-sm { min-height: 36px; padding: 0 12px; font-size: 11px; }
+
+.form-success { color: #2e6556; font-size: 12px; font-weight: 600; }
+
+.table-actions { display: flex; gap: 6px; }
+.button-danger { color: #a23d32; border-color: #d9b5ac; }
+.button-danger:hover { background: #fdf4f0; }
+.button-danger:disabled { opacity: .6; }
+
+.volunteer-row-inactive { opacity: .65; }
+.volunteer-row-inactive input { background: #f9f9f7 !important; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.3); display: grid; place-items: center; z-index: 1000; }
+.modal-content { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 24px; max-width: 400px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+.modal-content h2 { margin: 0 0 12px; font: 700 18px "Segoe UI", sans-serif; color: var(--ink); }
+.modal-content p { margin: 0 0 14px; color: #59665f; font-size: 13px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
 
 @media (max-width: 1000px) {
   .metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -197,10 +240,16 @@ h2 { font: 700 18px/1.35 "Segoe UI", sans-serif; letter-spacing: -.35px; }
   .form-field.span-two { grid-column: auto; }
   .form-section { padding: 15px; }
   .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-breakdowns { grid-template-columns: 1fr; }
   .connection-badge { font-size: 10px; padding: 7px 9px; }
 }
 @media (max-width: 420px) {
   .metrics-grid, .detail-grid { grid-template-columns: 1fr; }
   .page-heading { flex-direction: column; }
   .detail-grid > .muted-copy { grid-column: auto; }
+}
+@media print {
+  .topbar, .sidebar, .demo-banner, .workflow-print-hidden, .card-queue-page .workflow-settings { display: none; }
+  .main-content { padding: 0; }
+  .table-shell { overflow: visible; }
 }

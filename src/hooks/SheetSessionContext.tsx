@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { GoogleSheetsRepository } from '../repositories/GoogleSheetsRepository';
 import { MockGoogleSheetsRepository } from '../repositories/MockGoogleSheetsRepository';
+import { localRepository } from '../repositories/LocalRepository';
 import { sheetSessionContext } from './sheetSession';
 import type { Session, SheetSession } from './sheetSession';
 
@@ -12,7 +13,7 @@ const spreadsheetId: string | undefined = import.meta.env.VITE_GOOGLE_SPREADSHEE
 export function SheetSessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session>();
-  const [mode, setMode] = useState<SheetSession['mode']>('signedOut');
+  const [mode, setMode] = useState<SheetSession['mode']>('local');
   const connect = useCallback((next: Session) => {
     queryClient.clear();
     setSession(next);
@@ -42,11 +43,12 @@ export function SheetSessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SheetSession>(() => ({
     mode,
     session,
-    repository: session && spreadsheetId
+    repository: mode === 'local' ? localRepository : session && spreadsheetId
       ? new GoogleSheetsRepository(session.token, spreadsheetId)
       : mode === 'demo'
         ? mockRepository
         : new GoogleSheetsRepository('', ''),
+    workflowRepository: mode === 'local' ? localRepository : undefined,
     connect,
     disconnect,
     showDemo,

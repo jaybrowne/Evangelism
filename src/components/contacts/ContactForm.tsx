@@ -16,11 +16,12 @@ const fieldGroups = [
   {
     title: 'Contact information',
     fields: [
-      { key: 'name', label: 'Contact Name', kind: 'text', hint: 'Optional when the name is not yet known.' },
+      { key: 'name', label: 'Contact Name', kind: 'text', required: true },
       { key: 'type', label: 'Type', kind: 'select', required: true },
       { key: 'dateAdded', label: 'Date Added', kind: 'date' },
-      { key: 'address', label: 'Address', kind: 'textarea' },
+      { key: 'email', label: 'Email', kind: 'email' },
       { key: 'phone', label: 'Phone', kind: 'tel' },
+      { key: 'address', label: 'Address', kind: 'textarea', required: true },
       { key: 'familyStatus', label: 'Family Status', kind: 'select' },
       { key: 'memberContact', label: 'Member Contact', kind: 'text' },
       { key: 'amcContact', label: 'AMC Contact (if applicable)', kind: 'text' },
@@ -39,7 +40,7 @@ const fieldGroups = [
       { key: 'cardsWeek2', label: 'Number of Cards Sent Week 2', kind: 'number' },
       { key: 'cardsWeek3', label: 'Number of Cards Sent Week 3', kind: 'number' },
       { key: 'additionalCards', label: 'Additional Cards Sent', kind: 'number' },
-      { key: 'totalCardCount', label: 'Total Card Count', kind: 'readonly', hint: 'Formula-derived in the source workbook.' },
+      { key: 'totalCardCount', label: 'Total Card Count', kind: 'readonly', hint: 'Calculated from the card counts when saved.' },
       { key: 'otherActions', label: 'Other Prospecting Actions', kind: 'textarea', hint: 'Use commas to preserve multiple values.' },
     ],
   },
@@ -61,17 +62,19 @@ const fieldGroups = [
     ],
   },
   {
-    title: 'HTH (meaning unconfirmed)',
+    title: 'House 2 House, Heart 2 Heart (HTH) Monthly Mailers',
     fields: [
-      { key: 'hth', label: 'HTH', kind: 'select' },
-      { key: 'hthSignupDate', label: 'Date signed up', kind: 'date' },
+      { key: 'hth', label: 'HTH Mailer Status', kind: 'select' },
+      { key: 'hthSignupDate', label: 'Date signed up for HTH', kind: 'date' },
     ],
   },
   {
-    title: 'Outcome',
+    title: 'Mentor and outcome',
     fields: [
+      { key: 'mentor', label: 'Assigned Mentor', kind: 'text' },
       { key: 'outcome', label: 'End Result of Efforts', kind: 'select' },
       { key: 'outcomeDate', label: 'End results date', kind: 'date' },
+      { key: 'tryAgainDate', label: 'Try again by date', kind: 'date', hint: 'If outcome is "Try Later", set a follow-up date.' },
     ],
   },
   {

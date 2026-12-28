@@ -21,19 +21,19 @@ export function ContactListPage() {
   });
 
   async function deleteContact(id: string, name: string) {
-    if (!window.confirm(`Hide ${name} from the contact list? The source row will not be physically deleted.`)) return;
-    await deleteMutation.mutateAsync(id);
+    if (!window.confirm(`Hide ${name} from the contact list? The record will not be physically deleted.`)) return;
+    deleteMutation.mutate(id);
   }
 
   return (
     <section className="page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">2026 CONTACTS</p>
+          <p className="eyebrow">CONTACTS</p>
           <h1>Contacts</h1>
-          <p className="page-subtitle">Search and manage the 2026 prospect list.</p>
+          <p className="page-subtitle">Search and manage contacts.</p>
         </div>
-        {mode === 'demo' && <Link className="button button-primary" to="/contacts/new">Add contact <span aria-hidden="true">+</span></Link>}
+        {(mode === 'demo' || mode === 'local') && <Link className="button button-primary" to="/contacts/new">Add contact <span aria-hidden="true">+</span></Link>}
       </div>
 
       <div className="filter-bar">
@@ -94,13 +94,13 @@ export function ContactListPage() {
                 <td>{contact.visitDate || '—'}</td>
                 <td>{contact.bibleStudyStatus || '—'}</td>
                 <td>{contact.outcome || '—'}</td>
-                <td>{mode === 'demo' && <button className="text-button" onClick={() => void deleteContact(contact.id, contactDisplayName(contact))}>Hide</button>}</td>
+                <td>{(mode === 'demo' || mode === 'local') && <button className="text-button" onClick={() => void deleteContact(contact.id, contactDisplayName(contact))}>Hide</button>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="table-footer">{contacts.length} contact{contacts.length === 1 ? '' : 's'} shown · {mode === 'live' ? 'test sheet' : 'demo'} 2026 data</p>
+      <p className="table-footer">{contacts.length} contact{contacts.length === 1 ? '' : 's'} shown · {mode === 'local' ? 'local' : mode === 'live' ? 'test sheet' : 'demo'} data</p>
     </section>
   );
 }

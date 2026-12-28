@@ -1,13 +1,16 @@
 import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { localDataPlugin } from './localServer';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
     base: env.VITE_BASE_PATH || '/Evangelism/',
-    plugins: [react()],
+    plugins: [react(), localDataPlugin()],
+    server: { host: '127.0.0.1' },
+    preview: { host: '127.0.0.1' },
     test: {
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',

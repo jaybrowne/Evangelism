@@ -8,6 +8,7 @@ import {
   createAndVerifyTestCell,
   loadGoogleIdentity,
   read2026Header,
+  readGoogleIdentity,
   requestGoogleToken,
   revokeGoogleToken,
 } from '../../lib/googleSpike';
@@ -45,7 +46,10 @@ export function GoogleSpikePage() {
     setBusy(true);
     try {
       const response = await requestGoogleToken(oauth, clientId);
-      connect({ token: response.access_token, expiresAt: Date.now() + response.expires_in * 1000 });
+      const expiresAt = Date.now() + response.expires_in * 1000;
+      const identity = await readGoogleIdentity(response.access_token);
+      if (expiresAt <= Date.now()) throw new Error('Google authorization expired. Sign in again.');
+      connect({ token: response.access_token, expiresAt, identity });
       setReadPassed(false);
       setInspection(undefined);
       setMessage('Google authorization granted. Open Contacts to view the test sheet. If Contact IDs are missing, use Inspect Contact IDs.');
@@ -157,7 +161,7 @@ export function GoogleSpikePage() {
       <div className="form-section">
         <h2>Test the copied workbook</h2>
         <p>Sign in with your test editor account, then read the first row of the 2026 sheet. The write test creates a new, uniquely named <code>_IntegrationSpike_</code> tab and writes one synthetic cell. It does not modify existing tabs; the new tab remains until manually removed.</p>
-        <p>Tokens stay in memory and are lost on reload. After signing in and setting up Contact IDs, the dashboard and contact screens use the test sheet.</p>
+        <p>Sign-in requests permission to read your verified Google email as well as access Sheets. Tokens stay in memory and are lost on reload. After signing in and setting up Contact IDs, the dashboard and contact screens use the test sheet.</p>
         <p>Before ID setup, back up the test workbook and stop other editors from changing or sorting it. Sheets has no atomic concurrency protection; a small race risk remains even after checks.</p>
         {!localOnly && <p className="form-error" role="alert">This spike is available only in the local development server; it is disabled in published builds.</p>}
         {localOnly && (!clientId || !spreadsheetId) && <p className="form-error" role="alert">Set the public client ID and test spreadsheet ID in .env.local, then restart Vite.</p>}

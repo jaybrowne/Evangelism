@@ -6,6 +6,7 @@ import type { Contact, ContactPatch, ContactRecord } from '../../domain/contact'
 import { contactDisplayName } from '../../domain/contact';
 import { CONTACT_COLUMNS } from '../../domain/sheetAdapters';
 import { useSheetSession } from '../../hooks/sheetSession';
+import { ContactActivity } from '../followups/ContactActivity';
 
 export function ContactDetailPage() {
   const { repository, mode } = useSheetSession();
@@ -38,7 +39,7 @@ export function ContactDetailPage() {
     return (
       <section className="page">
         <h1>Contact not found</h1>
-        <p>This contact may have been removed from the demo list.</p>
+        <p>This contact may have been hidden or removed.</p>
         <Link className="text-link" to="/contacts">Back to contacts</Link>
       </section>
     );
@@ -66,22 +67,25 @@ export function ContactDetailPage() {
       ) : (
         <div className="detail-grid">
           {[
-            ['Address', contact.address],
+            ['Email', contact.email],
             ['Phone', contact.phone],
+            ['Address', contact.address],
             ['Reason for contact', contact.description],
             ['Cards requested', contact.sendCompassionCards],
             ['Card type(s)', contact.cardTypes],
             ['Visit needed', contact.needVisit],
             ['Bible study', contact.bibleStudyStatus],
             ['Study notes', contact.studyNotes],
+            ['Mentor', contact.mentor],
             ['Outcome', contact.outcome],
+            ['Try again by date', contact.tryAgainDate],
           ].map(([label, value]) => (
             <article className="detail-card" key={label}>
               <span>{label}</span>
               <strong>{value || '—'}</strong>
             </article>
           ))}
-          <p className="muted-copy">Follow-ups and activity history will be added in a later phase.</p>
+          <div className="detail-activity"><ContactActivity key={contact.id} contactId={contact.id} /></div>
         </div>
       )}
     </section>

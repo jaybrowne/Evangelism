@@ -16,7 +16,7 @@ export function ContactFormPage() {
     },
   });
 
-  if (mode !== 'demo') return <section className="page"><p>Creating live contacts is not available yet.</p></section>;
+  if (mode !== 'demo' && mode !== 'local') return <section className="page"><p>Creating live contacts is not available yet.</p></section>;
 
   return (
     <section className="page">
@@ -32,7 +32,7 @@ export function ContactFormPage() {
         submitLabel="Save contact"
         isSaving={mutation.isPending}
         onSubmit={async (contact) => {
-          await mutation.mutateAsync(contact);
+          mutation.mutate(contact);
         }}
       />
     </section>

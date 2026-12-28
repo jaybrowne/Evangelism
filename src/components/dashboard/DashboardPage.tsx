@@ -12,7 +12,7 @@ export function DashboardPage() {
   });
 
   const cards = [
-    { label: 'Total contacts', value: metrics?.totalContacts, detail: mode === 'live' ? '2026 contacts' : 'Visible demo contacts' },
+    { label: 'Total contacts', value: metrics?.totalContacts, detail: mode === 'local' ? 'Visible contacts' : mode === 'live' ? '2026 contacts' : 'Visible demo contacts' },
     { label: 'New this month', value: metrics?.newContacts, detail: 'Based on Date Added' },
     { label: 'Cards requested', value: metrics?.cardsRequested, detail: 'Send Compassion Cards? = Yes' },
     { label: 'Visits needed', value: metrics?.visitsNeeded, detail: 'Need A Visit? = Yes' },
@@ -23,11 +23,11 @@ export function DashboardPage() {
     <section className="page">
       <div className="page-heading dashboard-heading">
         <div>
-          <p className="eyebrow">2026 CONTACTS</p>
+          <p className="eyebrow">CONTACTS</p>
           <h1>Good morning</h1>
           <p className="page-subtitle">A clear view of the people and follow-ups entrusted to your care.</p>
         </div>
-        {mode === 'demo' && <Link className="button button-primary" to="/contacts/new">Add contact <span aria-hidden="true">+</span></Link>}
+        {(mode === 'demo' || mode === 'local') && <Link className="button button-primary" to="/contacts/new">Add contact <span aria-hidden="true">+</span></Link>}
       </div>
 
       <div className="metrics-grid">
@@ -46,7 +46,7 @@ export function DashboardPage() {
           <div>
             <p className="eyebrow">NEXT STEP</p>
             <h2>Keep every connection moving forward.</h2>
-            <p>Review contacts and note the next helpful action. Follow-up queues will be enabled in a later phase.</p>
+            <p>Review contacts and note the next helpful action in the follow-up queue.</p>
             <Link className="text-link" to="/contacts">View contacts <span aria-hidden="true">→</span></Link>
           </div>
           <div className="welcome-art" aria-hidden="true">
@@ -58,7 +58,7 @@ export function DashboardPage() {
         <aside className="definition-panel">
           <p className="eyebrow">METRIC DEFINITIONS</p>
           <h2>What these numbers mean</h2>
-          <p>All counts use the visible 2026 contact records only. “New this month” uses the current calendar month.</p>
+          <p>All counts use visible contact records only. “New this month” uses the current calendar month.</p>
           {mode === 'demo' && <p className="muted-copy">Demo values are sample data—not live workbook metrics.</p>}
         </aside>
       </div>

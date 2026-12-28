@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAndVerifyTestCell, read2026Header, SheetsSpikeError } from './googleSpike';
+import { createAndVerifyTestCell, EMAIL_SCOPE, OPENID_SCOPE, read2026Header, readGoogleIdentity, requestGoogleToken, SHEETS_SCOPE, SheetsSpikeError } from './googleSpike';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -7,6 +7,50 @@ afterEach(() => {
 });
 
 describe('local Sheets integration spike', () => {
+  it('requires Sheets, OpenID and email permission when requesting a token', async () => {
+    let scopes = '';
+    const oauth: Parameters<typeof requestGoogleToken>[0] = {
+      initTokenClient: (config) => {
+        scopes = config.scope;
+        return { requestAccessToken: () => config.callback({ access_token: 'token', expires_in: 300, scope: scopes }) };
+      },
+      hasGrantedAllScopes: vi.fn().mockReturnValue(true),
+      revoke: vi.fn(),
+    };
+    await requestGoogleToken(oauth, 'client');
+    expect(scopes.split(' ')).toEqual([SHEETS_SCOPE, OPENID_SCOPE, EMAIL_SCOPE]);
+    expect(oauth.hasGrantedAllScopes).toHaveBeenCalledWith(expect.anything(), SHEETS_SCOPE, OPENID_SCOPE, EMAIL_SCOPE);
+  });
+
+  it('uses only a verified Google email from the authorized account', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ sub: 'account-1', email: 'Person@Example.com', email_verified: true }),
+      { status: 200 },
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await readGoogleIdentity('token')).toEqual({ subject: 'account-1', email: 'person@example.com' });
+    expect(fetchMock).toHaveBeenCalledWith('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: 'Bearer token' },
+    });
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
+      sub: 'account-1', email: 'person@example.com', email_verified: false,
+    }), { status: 200 }));
+    await expect(readGoogleIdentity('token')).rejects.toThrow('verified email');
+  });
+
+  it('does not continue when Google rejects the account lookup or the email permission', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 401 })));
+    await expect(readGoogleIdentity('token')).rejects.toThrow('expired');
+    const oauth: Parameters<typeof requestGoogleToken>[0] = {
+      initTokenClient: (config) => ({
+        requestAccessToken: () => config.callback({ access_token: 'token', expires_in: 300, scope: SHEETS_SCOPE }),
+      }),
+      hasGrantedAllScopes: vi.fn().mockReturnValue(false),
+      revoke: vi.fn(),
+    };
+    await expect(requestGoogleToken(oauth, 'client')).rejects.toThrow('Sheets and email authorization are required');
+  });
+
   it('reads only the 2026 header using the bearer token', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(
       JSON.stringify({ values: [['Date Added', 'Type']] }),

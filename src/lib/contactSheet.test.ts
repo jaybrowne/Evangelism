@@ -15,6 +15,7 @@ function row(): string[] {
   const result = Array.from({ length: 38 }, () => '');
   result[1] = 'Visitor';
   result[4] = 'Synthetic Contact';
+  result[10] = '123 Main St';
   result[11] = '555-0100';
   result[17] = '2';
   return result;
@@ -64,11 +65,11 @@ describe('contact sheet safety', () => {
     expect(vi.mocked(sheetsRequest).mock.calls.every(([, , init]) => !init?.method)).toBe(true);
   });
 
-  it('includes an unnamed contact when its type and contact details are present', async () => {
+  it('requires name, type, and address to identify a contact', async () => {
     rows[1][4] = '';
     rows[1][1] = 'New Mover';
     setupRequests(() => metadata());
-    await expect(inspectContactIds('token', 'id')).resolves.toMatchObject({ contacts: 1, missing: 1 });
+    await expect(inspectContactIds('token', 'id')).rejects.toThrow('cannot be identified as a contact');
   });
 
   it('refuses a formula in the Contact ID column even if the displayed cell is blank', async () => {

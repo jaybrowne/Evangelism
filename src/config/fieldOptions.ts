@@ -60,5 +60,5 @@ export const fieldOptions = {
     'Other (specified in notes)',
   ],
   hth: ['Yes', 'No', 'Sign Up'],
-  outcome: ['Baptized', 'Try Later', 'Member Restored', 'Moved Membership', 'Connect w/Another Church'],
+  outcome: ['Baptized', 'Try Later', 'Cold Contact', 'Member Restored', 'Moved Membership', 'Connect w/Another Church'],
 } as const satisfies Partial<Record<keyof import('../domain/contact').Contact, readonly string[]>>;

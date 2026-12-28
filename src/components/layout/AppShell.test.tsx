@@ -15,7 +15,7 @@ function SessionControls() {
   const { connect, disconnect } = useSheetSession();
   return (
     <>
-      <button onClick={() => connect({ token: 'test-token', expiresAt: Date.now() + 1000 })}>Connect test session</button>
+      <button onClick={() => connect({ token: 'test-token', expiresAt: Date.now() + 1000, identity: { subject: 'test-subject', email: 'test@example.com' } })}>Connect test session</button>
       <button onClick={disconnect}>Disconnect test session</button>
     </>
   );
@@ -40,21 +40,12 @@ function renderShell() {
   );
 }
 
-describe('signed-out contact navigation', () => {
-  it('prompts for sign-in instead of showing samples unless demo is explicitly selected', () => {
+describe('local contact navigation', () => {
+  it('opens contacts directly without Google sign-in or demo data', () => {
     renderShell();
-
-    expect(screen.getByRole('heading', { name: 'Sign in to view contacts' })).toBeInTheDocument();
-    expect(screen.queryByText('Contact list content')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: 'Connect to Google Sheets' }));
-    expect(screen.getByText('Google sign-in page')).toBeInTheDocument();
-  });
-
-  it('allows sample data only after explicit selection', () => {
-    renderShell();
-    fireEvent.click(screen.getByRole('button', { name: 'Use sample data instead' }));
     expect(screen.getByText('Contact list content')).toBeInTheDocument();
-    expect(screen.getByText('Demo data only')).toBeInTheDocument();
+    expect(screen.getByText('Local data')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Connect to Google Sheets' })).not.toBeInTheDocument();
   });
 
   it('does not silently fall back to samples after authorization expires or signs out', () => {

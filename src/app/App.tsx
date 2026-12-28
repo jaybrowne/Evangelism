@@ -5,8 +5,9 @@ import { ContactFormPage } from '../components/contacts/ContactFormPage';
 import { ContactListPage } from '../components/contacts/ContactListPage';
 import { ContactDetailPage } from '../components/contacts/ContactDetailPage';
 import { DashboardPage } from '../components/dashboard/DashboardPage';
-import { FoundationPage } from '../components/layout/FoundationPage';
-import { GoogleSpikePage } from '../components/layout/GoogleSpikePage';
+import { WorkflowPage } from '../components/followups/WorkflowPage';
+import { ReportsPage } from '../components/reports/ReportsPage';
+import { VolunteersPage } from '../components/volunteers/VolunteersPage';
 import { SheetSessionProvider } from '../hooks/SheetSessionContext';
 
 const queryClient = new QueryClient({
@@ -29,10 +30,10 @@ export default function App() {
             <Route path="contacts" element={<ContactListPage />} />
             <Route path="contacts/new" element={<ContactFormPage />} />
             <Route path="contacts/:contactId" element={<ContactDetailPage />} />
-            <Route path="follow-ups" element={<FoundationPage title="Follow-up Queue" />} />
-            <Route path="cards" element={<FoundationPage title="Card Queue" />} />
-            <Route path="reports" element={<FoundationPage title="Reports" />} />
-            <Route path="admin" element={<GoogleSpikePage />} />
+            <Route path="follow-ups" element={<WorkflowPage kind="followups" />} />
+            <Route path="volunteers" element={<VolunteersPage />} />
+            <Route path="cards" element={<WorkflowPage kind="cards" />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

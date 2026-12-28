@@ -4,10 +4,10 @@ import { useSheetSession } from '../../hooks/sheetSession';
 const links = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/contacts', label: 'Contacts' },
+  { to: '/volunteers', label: 'Volunteers' },
   { to: '/follow-ups', label: 'Follow-ups' },
   { to: '/cards', label: 'Card queue' },
   { to: '/reports', label: 'Reports' },
-  { to: '/admin', label: 'Administration' },
 ];
 
 export function AppShell() {
@@ -26,7 +26,7 @@ export function AppShell() {
         </div>
         <span className="connection-badge">
           <span className="status-dot" aria-hidden="true" />
-          {mode === 'live' ? 'Connected to test sheet' : mode === 'expired' ? 'Authorization expired' : mode === 'demo' ? 'Demo data only' : 'Not signed in'}
+          {mode === 'local' ? 'Local data' : mode === 'live' ? 'Connected to test sheet' : mode === 'expired' ? 'Authorization expired' : mode === 'demo' ? 'Demo data only' : 'Not signed in'}
         </span>
       </header>
       <div className="app-body">
@@ -46,12 +46,14 @@ export function AppShell() {
           </nav>
           <div className="sidebar-note">
             <span className="status-dot" aria-hidden="true" />
-            {mode === 'live' ? 'Using the configured test spreadsheet.' : mode === 'demo' ? 'Sample contacts are not saved to Google Sheets.' : 'Sign in to access the configured test spreadsheet.'}
+            {mode === 'local' ? 'Saved on this computer.' : mode === 'live' ? 'Using the configured test spreadsheet.' : mode === 'demo' ? 'Sample contacts are not saved to Google Sheets.' : 'Sign in to access the configured test spreadsheet.'}
           </div>
         </aside>
         <main className="main-content">
           <div className="demo-banner" role="status">
-            {mode === 'live'
+            {mode === 'local'
+              ? 'Data is stored on this computer. Back up the local JSON file regularly.'
+              : mode === 'live'
               ? 'Test spreadsheet connected. Editing is non-atomic; concurrent changes may still be lost.'
               : mode === 'expired'
                 ? 'Google authorization expired. Sign in again to access the test spreadsheet.'

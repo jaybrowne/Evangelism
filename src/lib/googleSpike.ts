@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 export const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+export const OPENID_SCOPE = 'openid';
+export const EMAIL_SCOPE = 'https://www.googleapis.com/auth/userinfo.email';
+const requestedScopes = [SHEETS_SCOPE, OPENID_SCOPE, EMAIL_SCOPE] as const;
 
 type TokenResponse = {
   access_token: string;
@@ -60,10 +63,10 @@ export function requestGoogleToken(oauth: GoogleOAuth, clientId: string): Promis
   return new Promise((resolve, reject) => {
     const client = oauth.initTokenClient({
       client_id: clientId,
-      scope: SHEETS_SCOPE,
+      scope: requestedScopes.join(' '),
       callback: (response) => {
-        if (response.error || !response.access_token || !oauth.hasGrantedAllScopes(response, SHEETS_SCOPE)) {
-          reject(new Error('Google authorization was not granted. Please try again.'));
+        if (response.error || !response.access_token || !oauth.hasGrantedAllScopes(response, ...requestedScopes)) {
+          reject(new Error('Google Sheets and email authorization are required. Please try again.'));
         } else if (!Number.isFinite(response.expires_in) || response.expires_in <= 0) {
           reject(new Error('Google returned an invalid token expiry. Please try again.'));
         } else {
@@ -78,6 +81,36 @@ export function requestGoogleToken(oauth: GoogleOAuth, clientId: string): Promis
     });
     client.requestAccessToken({ prompt: 'select_account' });
   });
+}
+
+export type GoogleIdentity = { subject: string; email: string };
+
+export async function readGoogleIdentity(token: string): Promise<GoogleIdentity> {
+  let response: Response;
+  try {
+    response = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error('Could not reach Google to identify the signed-in account. Check your connection.');
+  }
+  if (!response.ok) {
+    if (response.status === 401) throw new Error('Google authorization expired. Sign in again.');
+    throw new Error(`Google could not identify the signed-in account (HTTP ${response.status}). Sign in again.`);
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error('Google returned an invalid account response. Sign in again.');
+  }
+  const parsed = z.object({
+    sub: z.string().min(1),
+    email: z.email(),
+    email_verified: z.literal(true),
+  }).safeParse(body);
+  if (!parsed.success) throw new Error('Google did not provide a verified email address. Sign in with a verified account.');
+  return { subject: parsed.data.sub, email: parsed.data.email.trim().toLowerCase() };
 }
 
 export function revokeGoogleToken(oauth: GoogleOAuth, token: string): Promise<void> {

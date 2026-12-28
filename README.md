@@ -1,56 +1,32 @@
 # Bible Study Contact Manager
 
-A static React + TypeScript application foundation for GitHub Pages. Sign in to connect the dashboard and existing-contact editor to a backed-up synthetic Google Sheets test copy in local development. Sample contacts are available only by explicitly choosing demo mode; demo changes are discarded on reload. Production integration is not ready.
+A local React and TypeScript app for contacts, follow-ups, card visits, and reports. The app starts with an empty dataset and does not connect to Google Sheets.
 
 ## Run locally
 
 1. Install Node.js 24 and npm.
-2. Copy `.env.example` to `.env.local`.
-3. Run `npm install`.
-4. Run `npm run dev`.
+2. Run `npm install`.
+3. Run `npm run dev` and open the local address displayed in the terminal.
 
-The app is currently configured with the GitHub project Pages base path `/Evangelism/`. Set `VITE_BASE_PATH=/` for a local root deployment or a user/custom-domain Pages site.
+Keep the local server running while using the app. It listens on the loopback interface by default. Do not expose it to a network or use a public deployment: it has no authentication and the data can contain private information. The JSON API is supplied by the local Vite server, so opening the built files directly or hosting them as a static site will not provide persistence. `npm run build` followed by `npm run preview` also runs the local API.
 
-## Google integration prerequisites
+## Data and backups
 
-Do not use the live workbook for initial testing. Before enabling direct Sheets access:
+The first successful change creates `data/outreach.json` in the project directory. It contains a version, revision, and arrays for contacts, tasks, activities, volunteers, card workflows, and audit entries. Audit entries record changed field names, not prior field values, and are not tamper-proof. Contact and workflow IDs are stable UUIDs. The file is ignored by Git; do not commit or publish it. No sample contacts or Google Sheets data are imported.
 
-1. Make a separate test copy of the workbook with synthetic contact data. Keep the original workbook unchanged.
-2. In Google Cloud Console, create/select a project and enable **Google Sheets API**.
-3. Configure Google Auth Platform consent/branding and test users as needed.
-4. Create an OAuth client with application type **Web application**. Add `http://localhost`, `http://localhost:5173`, and `https://jaybrowne.github.io` as authorized JavaScript origins. Origins contain no path: GitHub Pages repository paths are not part of an origin. This token-client flow does not need an authorized redirect URI.
-5. Share the test copy with two authorized editor accounts. Keep an unshared account available for permission-denial testing.
-6. Put only the OAuth client ID and test spreadsheet ID in `.env.local` as `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_SPREADSHEET_ID`. These are public identifiers, not credentials. Never add a client secret, API key, user token, or service-account file to the app.
-7. Verify sign-in, short-lived token behavior, read/write access, and the unshared-account failure against the copy before connecting any production data. The test file must be a native Google Sheet, not an Excel file.
+Back up this file regularly to a secure location. To restore a backup, stop all app servers, replace the file with the backup, and restart the app. The app reports invalid or unsupported files rather than replacing them with empty data. Changes are saved using a temporary file and revision checks; a conflicting save must be refreshed and retried. A lock file may remain after an interrupted save. If saves report a persistent lock, first stop **all** app servers and verify no save is in progress, then remove `data/outreach.json.lock` and restart. Do not edit the file while the app is running.
 
-### Run the local integration spike
+Data is not encrypted by the app. Protect the computer and backups, and remember that printed or exported card lists contain private contact information.
 
-Start Vite, open `http://localhost:5173/Evangelism/#/admin`, and sign in using a test editor account. Click **Test read** to read only the first row of `Prospect List 2026`. Then click **Create test tab and write one cell** to create a uniquely named `_IntegrationSpike_...` tab, write a synthetic marker to A1, and verify it by reading it back. The test does not write to existing tabs; remove the new tab manually when finished. If a write reports an error, inspect the test workbook for the named tab before retrying because the result may be ambiguous.
+## Using the app
 
-If port 5173 is occupied, start Vite with a free port, for example `npm run dev -- --host localhost --port 5174 --strictPort`, and add `http://localhost:5174` to the OAuth client's authorized JavaScript origins before signing in. Different ports are different origins; do not stop another application's server to free a port.
+Contacts can be created, edited, and hidden. Hiding is a soft delete; it does not physically remove the record. Names may be blank, and a separate UUID identifies each contact. The legacy `Card_number`, `Few`, `why Contact`, and `Why Few` fields remain available; `HTH` remains unexpanded. The total card count is calculated from the weekly and additional counts on save; if all counts are blank or any is invalid, the total is blank.
 
-The spike works only on localhost in development mode, not on GitHub Pages. The token exists only in page memory; sign-out clears it and attempts to revoke it. Closing or reloading the page loses the token. Complete the separate two-editor, unshared-account, expiry, and GitHub Pages origin checks before enabling live integration.
+Use the volunteer directory to add people who can be assigned tasks and visits. Email is optional. There is no sign-in: workflow actions are recorded as the local device, not as an individual, and the directory is not an access-control mechanism.
 
-### Connect the test dashboard and editor
+Follow-ups can be assigned and completed with an optional note and next task. A card visit waits until cards are marked complete; a prior visit can instead be explicitly confirmed. Once the cards and visit are complete, start a new card cycle to retain the previous activity. A recorded visit date alone does not establish that the visit is complete.
 
-After signing in, choose **View contacts**. If the sheet has not yet been set up with Contact IDs, use **Inspect Contact IDs** in Administration. If inspection succeeds, confirm that a separate backup exists and nobody else is changing or sorting the test sheet, then choose **Set up missing Contact IDs**. This checks column AL for existing data, formulas, merged cells, protections, notes, and validation; if the sheet ends at AK it adds column AL, then adds the header and UUIDs only if the checks pass. Empty formatted cells are allowed because the values-only write preserves formatting. Blank rows are not assigned IDs. Unnamed contacts are supported when a type and identifying contact details are present; other ambiguous rows, duplicate IDs, and ambiguous column contents block setup for manual review. If setup is interrupted, inspect the test sheet and use the inspector again before retrying.
-
-Once IDs are verified, the dashboard and contact list read `Prospect List 2026`, and existing contacts can be edited. The app re-reads the ID and contact before saving, changes only modified cells, protects formula cells, and checks the result afterward. These checks are best effort: Sheets does not provide an atomic compare-and-swap, so concurrent sorting or edits can still cause lost updates. Stop other editors while setting up IDs and avoid simultaneous edits. Creation and soft-delete of live contacts are not implemented; they remain available only in demo mode.
-
-The sheet may use different date formats. Existing dates are preserved; to change a date, enter `YYYY-MM-DD`. The dashboard's “new this month” count recognizes ISO and `M/D/YYYY` dates; other existing date formats are excluded from that metric.
-
-Google Sheet sharing is the actual access-control boundary. Every person authorized to use the app must be trusted as a sheet editor. UI roles and app-owned logs cannot restrict a spreadsheet editor from accessing or changing the workbook directly.
-
-## Data and safety notes
-
-- The only contact worksheet in scope is `Prospect List 2026`; the app must not access the 2025, summary, or print-view tabs.
-- The contacts table shows `Date Added` as Date entered and the recorded `Date of Visit Made` as Visit date. The sheet does not establish whether that visit is the most recent.
-- The source contains 32 mapped fields. `Total Card Count` is formula-derived and must not be written as user data.
-- Contact identity must use a stable Contact ID, not a row number or the legacy `Card_number` field.
-- Contact removal is soft-delete by default. The source row is not physically deleted.
-- The `Card_number`, `Few`, `why Contact`, and `Why Few` fields remain in Advanced / Legacy. `Few` is treated as a hot-contact boolean in the UI; unrecognized source values remain untouched unless changed. The `HTH` label remains unexpanded until its meaning is confirmed.
-- The mock repository is in-memory and contains only synthetic examples. Google OAuth and existing-contact reads/edits are available only against the locally configured test sheet. Live contact creation and soft-delete, follow-ups, activity history, reports, and workflow-tab migration are not implemented yet.
-- Direct Sheets API writes cannot provide an atomic transaction or guaranteed compare-and-swap. Conflict detection can only be best-effort.
+Reports are a snapshot of visible contacts and linked tasks. Card totals exclude blank or invalid values; visit-date counts are contacts with a recorded date, not total visit events. Completed visit tasks may include confirmations of earlier visits. No automatic messages or reminders are sent.
 
 ## Validate and build
 
@@ -61,4 +37,4 @@ npm test
 npm run build
 ```
 
-GitHub Actions deploys the `dist/` folder to GitHub Pages when changes are pushed to `main`.
+The storage interface is separate from the contact and workflow operations so another persistence implementation can be added later. The local file is the only active data source.

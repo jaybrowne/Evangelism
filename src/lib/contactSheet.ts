@@ -32,10 +32,12 @@ const metadataSchema = z.object({
 export type LocatedContact = { rowNumber: number; record: ContactRecord; snapshot: string[] };
 type SheetState = { rows: string[][]; contacts: LocatedContact[]; header: string; sheetId: number; columnCount: number };
 
-const unnamedEvidenceColumns = [3, 5, 7, 8, 9, 10, 11, 12, 18, 20, 21, 23, 24, 25, 27, 28, 29, 30, 31];
-
 function isContactRow(row: readonly string[]): boolean {
-  return Boolean(row[4]?.trim()) || Boolean(row[1]?.trim() && unnamedEvidenceColumns.some((index) => row[index]?.trim()));
+  // Name and address are now required. Type also required.
+  const hasName = Boolean(row[4]?.trim());
+  const hasType = Boolean(row[1]?.trim());
+  const hasAddress = Boolean(row[10]?.trim());
+  return hasName && hasType && hasAddress;
 }
 
 function populatedWithoutName(row: readonly string[]): boolean {
@@ -280,7 +282,7 @@ export async function updateSheetContact(
   }
   const changes = CONTACT_COLUMNS
     .map(({ key }, index) => ({ key, index, value: patch[key] }))
-    .filter((item): item is { key: keyof Contact; index: number; value: string } =>
+    .filter((item): item is { key: (typeof CONTACT_COLUMNS)[number]['key']; index: number; value: string } =>
       item.value !== undefined && item.key !== 'totalCardCount' && item.value !== current[item.key]);
   if (!changes.length) return current;
   const projected = [...target.snapshot];
