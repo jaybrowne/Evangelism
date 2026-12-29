@@ -1,6 +1,7 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { AppUser } from '../../domain/followUp';
+import { useToast } from '../../contexts/ToastContext';
 import type { WorkflowRepository } from '../../repositories/WorkflowRepository';
 
 type DirectoryChange =
@@ -15,6 +16,7 @@ export function VolunteerDirectory({ users, service, auditActor, disabled }: {
   disabled: boolean;
 }) {
   const queryClient = useQueryClient();
+  const { addToast } = useToast();
   const workflowWritePending = useIsMutating({ mutationKey: ['workflow-write'] }) > 0;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -41,21 +43,24 @@ export function VolunteerDirectory({ users, service, auditActor, disabled }: {
         setName('');
         setEmail('');
         setPhone('');
-        setMessage('Volunteer added.');
+        addToast('Volunteer added!', 'success');
       } else if (change.kind === 'update') {
         setDrafts((previous) => {
           const next = { ...previous };
           delete next[change.user.userId];
           return next;
         });
-        setMessage('Volunteer updated.');
+        addToast('Volunteer updated!', 'success');
       } else {
         setDeleteModal(null);
         setSelectedReassignee('');
-        setMessage('Volunteer deleted and tasks reassigned.');
+        addToast('Volunteer deleted and tasks reassigned!', 'success');
       }
-      setTimeout(() => setMessage(''), 3000);
+      setMessage('');
       await queryClient.invalidateQueries({ queryKey: ['workflow'] });
+    },
+    onError: (error) => {
+      addToast(error instanceof Error ? error.message : 'Failed to update volunteer', 'error');
     },
   });
   const busy = disabled || workflowWritePending;

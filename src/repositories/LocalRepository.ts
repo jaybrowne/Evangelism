@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { contactSchema, type Contact, type ContactPatch, type ContactRecord } from '../domain/contact';
+import { contactSchema, type Contact, type ContactPatch, type ContactRecord, formatFullAddress } from '../domain/contact';
 import { followUpSchema, type Activity, type AppUser, type CardWorkflow, type FollowUp } from '../domain/followUp';
 import { emailSettingsSchema, type EmailSettings } from '../domain/emailSettings';
 import type { ContactFilters, ContactRepository } from './ContactRepository';
@@ -318,7 +318,7 @@ export class LocalRepository implements ContactRepository, WorkflowRepository {
           vars: {
             volunteerName: assignee.displayName,
             prospectName: contact.name || '(no name)',
-            prospectAddress: contact.address || '(no address)',
+            prospectAddress: formatFullAddress(contact) || '(no address)',
             prospectPhone: contact.phone || undefined,
             prospectEmail: contact.email || undefined,
             taskType: task.taskType,

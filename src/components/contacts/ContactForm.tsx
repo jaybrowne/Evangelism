@@ -23,7 +23,11 @@ const fieldGroups = [
       { key: 'dateAdded', label: 'Date Added', kind: 'date' },
       { key: 'email', label: 'Email', kind: 'email' },
       { key: 'phone', label: 'Phone', kind: 'tel' },
-      { key: 'address', label: 'Address', kind: 'textarea', required: true },
+      { key: 'addressLine1', label: 'Street Address', kind: 'text', required: true },
+      { key: 'addressLine2', label: 'Apartment, Suite, etc. (optional)', kind: 'text' },
+      { key: 'city', label: 'City', kind: 'text' },
+      { key: 'state', label: 'State', kind: 'text' },
+      { key: 'zip', label: 'ZIP Code', kind: 'text' },
       { key: 'familyStatus', label: 'Family Status', kind: 'select' },
       { key: 'memberContact', label: 'Member Contact', kind: 'text' },
       { key: 'amcContact', label: 'AMC Contact (if applicable)', kind: 'text' },
@@ -123,9 +127,11 @@ export function ContactForm({ initialValue, submitLabel, isSaving, volunteers = 
               const error = form.formState.errors[key]?.message;
               const controlId = `contact-${field.key}`;
               const hint = 'hint' in field ? field.hint : undefined;
+              const isAddressField = ['addressLine1', 'addressLine2', 'city', 'state', 'zip'].includes(field.key);
+              const spanClass = field.kind === 'textarea' || (isAddressField && field.key === 'addressLine1') ? ' span-two' : '';
 
               return (
-                <div className={`form-field${field.kind === 'textarea' ? ' span-two' : ''}`} key={field.key}>
+                <div className={`form-field${spanClass}`} key={field.key}>
                   <label htmlFor={controlId}>
                     {field.label}
                     {'required' in field && field.required && <span className="required-mark"> *</span>}

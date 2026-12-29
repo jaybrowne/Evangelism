@@ -8,7 +8,11 @@ export const contactSchema = z.object({
   name: z.string().refine((value) => value.trim().length > 0, 'Enter a contact name.'),
   email: z.string(),
   phone: z.string(),
-  address: z.string().refine((value) => value.trim().length > 0, 'Enter an address.'),
+  addressLine1: z.string().refine((value) => value.trim().length > 0, 'Enter an address.'),
+  addressLine2: z.string(),
+  city: z.string(),
+  state: z.string(),
+  zip: z.string(),
   cardNumber: z.string(),
   few: z.string(),
   memberContact: z.string(),
@@ -53,6 +57,11 @@ export function contactDisplayName(contact: ContactRecord): string {
   return `Unnamed contact — ${contact.type || 'Type not set'} (${contact.id.slice(-8)})`;
 }
 
+export function formatFullAddress(contact: Contact): string {
+  const parts = [contact.addressLine1, contact.addressLine2, contact.city, contact.state, contact.zip].filter(p => p.trim());
+  return parts.join(', ');
+}
+
 export function emptyContact(): Contact {
   return {
     dateAdded: '',
@@ -62,7 +71,11 @@ export function emptyContact(): Contact {
     name: '',
     email: '',
     phone: '',
-    address: '',
+    addressLine1: '',
+    addressLine2: '',
+    city: '',
+    state: '',
+    zip: '',
     cardNumber: '',
     few: '',
     memberContact: '',

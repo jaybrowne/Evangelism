@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ContactForm } from './ContactForm';
 import type { Contact, ContactPatch, ContactRecord } from '../../domain/contact';
-import { contactDisplayName } from '../../domain/contact';
+import { contactDisplayName, formatFullAddress } from '../../domain/contact';
 import { CONTACT_COLUMNS } from '../../domain/sheetAdapters';
 import { useSheetSession } from '../../hooks/sheetSession';
 import { ContactActivity } from '../followups/ContactActivity';
@@ -20,7 +20,7 @@ export function ContactDetailPage() {
   });
   const { data: workflow } = useQuery({
     queryKey: ['workflow', mode],
-    queryFn: () => workflowRepository.list(),
+    queryFn: () => workflowRepository!.list(),
     enabled: Boolean(workflowRepository) && editing,
   });
   const mutation = useMutation({
@@ -75,7 +75,7 @@ export function ContactDetailPage() {
           {[
             ['Email', contact.email],
             ['Phone', contact.phone],
-            ['Address', contact.address],
+            ['Address', formatFullAddress(contact)],
             ['Reason for contact', contact.description],
             ['Cards requested', contact.sendCompassionCards],
             ['Card type(s)', contact.cardTypes],

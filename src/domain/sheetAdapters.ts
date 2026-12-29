@@ -1,7 +1,7 @@
 import type { Contact } from './contact';
 
 export const CONTACT_SHEET_NAME = 'Prospect List 2026';
-export const CONTACT_COLUMN_COUNT = 32;
+export const CONTACT_COLUMN_COUNT = 36;
 
 export const CONTACT_COLUMNS = [
   { header: 'Date Added', key: 'dateAdded' },
@@ -17,7 +17,11 @@ export const CONTACT_COLUMNS = [
     header: 'Description (reason for sending cards or why they are a prospect)\\',
     key: 'description',
   },
-  { header: 'Address', key: 'address' },
+  { header: 'Address Line 1', key: 'addressLine1' },
+  { header: 'Address Line 2', key: 'addressLine2' },
+  { header: 'City', key: 'city' },
+  { header: 'State', key: 'state' },
+  { header: 'ZIP', key: 'zip' },
   { header: 'Phone', key: 'phone' },
   { header: 'Family Status', key: 'familyStatus' },
   { header: 'Number of Cards Sent Week 1', key: 'cardsWeek1' },
@@ -55,7 +59,7 @@ export function contactToSheetRow(contact: Contact, rowNumber: number): string[]
   }
 
   return CONTACT_COLUMNS.map(({ key }) =>
-    key === 'totalCardCount' ? `=SUM(N${rowNumber}:Q${rowNumber})` : contact[key],
+    key === 'totalCardCount' ? `=SUM(S${rowNumber}:V${rowNumber})` : contact[key],
   );
 }
 

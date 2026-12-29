@@ -9,11 +9,11 @@ import {
 } from './sheetAdapters';
 
 describe('2026 contact sheet adapter', () => {
-  it('maps all 32 source columns and preserves historical strings', () => {
+  it('maps all 36 source columns and preserves historical strings', () => {
     const row = CONTACT_COLUMNS.map((column, index) => `${column.key}-${index}`);
     row[3] = 'Visitor, Sick';
-    row[11] = '+1 (555) 010-1234';
-    row[17] = '=SUM(N2:Q2)';
+    row[15] = '+1 (555) 010-1234';
+    row[21] = '=SUM(S8:V8)';
 
     const contact = sheetRowToContact(row);
 
@@ -38,7 +38,7 @@ describe('2026 contact sheet adapter', () => {
     const row = contactToSheetRow(contact, 8);
 
     expect(row).toHaveLength(CONTACT_COLUMN_COUNT);
-    expect(row[17]).toBe('=SUM(N8:Q8)');
+    expect(row[21]).toBe('=SUM(S8:V8)');
     expect(() => contactToSheetRow(contact, 1)).toThrow(RangeError);
   });
 

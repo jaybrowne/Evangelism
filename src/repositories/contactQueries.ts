@@ -1,12 +1,13 @@
 import { isValid, parse, parseISO, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
 import type { ContactRecord } from '../domain/contact';
+import { formatFullAddress } from '../domain/contact';
 import type { ContactFilters, DashboardMetrics } from './ContactRepository';
 
 export function filterContacts(contacts: ContactRecord[], filters: ContactFilters = {}): ContactRecord[] {
   const query = filters.query?.trim().toLocaleLowerCase();
   return contacts
     .filter((contact) => contact.deletedAt === null)
-    .filter((contact) => !query || [contact.name, contact.address, contact.phone, contact.memberContact]
+    .filter((contact) => !query || [contact.name, formatFullAddress(contact), contact.phone, contact.memberContact]
       .some((value) => value.toLocaleLowerCase().includes(query)))
     .filter((contact) => !filters.type || contact.type === filters.type)
     .filter((contact) => !filters.needVisit || contact.needVisit === filters.needVisit)

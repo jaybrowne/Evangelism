@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSheetSession } from '../../hooks/sheetSession';
+import { ToastContainer } from '../ToastContainer';
 
 const links = [
   { to: '/', label: 'Dashboard', end: true },
@@ -45,22 +46,14 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <div className="sidebar-note">
-            <span className="status-dot" aria-hidden="true" />
-            {mode === 'local' ? 'Saved on this computer.' : mode === 'live' ? 'Using the configured test spreadsheet.' : mode === 'demo' ? 'Sample contacts are not saved to Google Sheets.' : 'Sign in to access the configured test spreadsheet.'}
-          </div>
         </aside>
         <main className="main-content">
           <div className="demo-banner" role="status">
-            {mode === 'local'
-              ? 'Data is stored on this computer. Back up the local JSON file regularly.'
-              : mode === 'live'
-              ? 'Test spreadsheet connected. Editing is non-atomic; concurrent changes may still be lost.'
-              : mode === 'expired'
-                ? 'Google authorization expired. Sign in again to access the test spreadsheet.'
-                : mode === 'demo'
-                  ? 'Demo data only. Changes are temporary and reset when this page reloads.'
-                  : 'Not signed in. Sign in with Google to view the configured test spreadsheet.'}
+            {mode === 'expired'
+              ? 'Google authorization expired. Sign in again to access the test spreadsheet.'
+              : mode === 'demo'
+                ? 'Demo data only. Changes are temporary and reset when this page reloads.'
+                : mode === 'signedOut' ? 'Not signed in. Sign in with Google to view the configured test spreadsheet.' : null}
           </div>
           {needsSignIn && pathname !== '/admin' ? (
             <section className="empty-panel">
@@ -73,6 +66,7 @@ export function AppShell() {
             </section>
           ) : <Outlet />}
         </main>
+        <ToastContainer />
       </div>
     </div>
   );

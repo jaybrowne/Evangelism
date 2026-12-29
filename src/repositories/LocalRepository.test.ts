@@ -16,9 +16,9 @@ describe('local repository', () => {
   it('persists contacts with required name and address, calculates card totals, and preserves soft deletion', async () => {
     const store = new MemoryStore();
     const repository = new LocalRepository(store);
-    const contact = await repository.createContact({ ...emptyContact(), name: 'Test Contact', address: '123 Main St', type: 'Visitor', cardsWeek1: '2', cardsWeek2: '3' });
+    const contact = await repository.createContact({ ...emptyContact(), name: 'Test Contact', addressLine1: '123 Main St', type: 'Visitor', cardsWeek1: '2', cardsWeek2: '3' });
     expect(contact.name).toBe('Test Contact');
-    expect(contact.address).toBe('123 Main St');
+    expect(contact.addressLine1).toBe('123 Main St');
     expect(contact.totalCardCount).toBe('5');
     const reopened = new LocalRepository(store);
     expect(await reopened.getContact(contact.id)).toEqual(contact);
@@ -33,7 +33,7 @@ describe('local repository', () => {
   it('persists card and follow-up transitions, including activity and a next task', async () => {
     const store = new MemoryStore();
     const repository = new LocalRepository(store);
-    const contact = await repository.createContact({ ...emptyContact(), name: 'Test Prospect', address: '456 Oak Ave', type: 'Visitor', sendCompassionCards: 'Yes' });
+    const contact = await repository.createContact({ ...emptyContact(), name: 'Test Prospect', addressLine1: '456 Oak Ave', type: 'Visitor', sendCompassionCards: 'Yes' });
     await repository.addUser('Visitor', '', '', localActor);
     const volunteer = (await repository.list()).users[0];
     await repository.assignCardVisit(contact.id, volunteer.userId, localActor, false);

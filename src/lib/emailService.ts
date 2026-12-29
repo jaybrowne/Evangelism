@@ -24,6 +24,10 @@ export class EmailService {
     return result;
   }
 
+  async send(payload: EmailPayload): Promise<EmailResult> {
+    return this.sendEmail(payload);
+  }
+
   async sendVisitAssignment(
     toEmail: string,
     vars: {
@@ -42,7 +46,7 @@ export class EmailService {
       prospectPhone: vars.prospectPhone || '(not provided)',
       prospectEmail: vars.prospectEmail || '(not provided)',
     });
-    return this.send({ to: toEmail, subject, body });
+    return this.sendEmail({ to: toEmail, subject, body });
   }
 
   async sendFollowUpAssignment(
@@ -69,10 +73,10 @@ export class EmailService {
       dueDate: vars.dueDate || '(not set)',
       description: vars.taskDescription,
     });
-    return this.send({ to: toEmail, subject, body });
+    return this.sendEmail({ to: toEmail, subject, body });
   }
 
-  private async send(payload: EmailPayload): Promise<EmailResult> {
+  private async sendEmail(payload: EmailPayload): Promise<EmailResult> {
     try {
       const transporter = nodemailer.createTransport({
         host: this.settings.smtpHost,

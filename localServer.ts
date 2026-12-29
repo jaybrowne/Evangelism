@@ -21,6 +21,58 @@ async function readData(dataPath: string) {
   if (parsed.emailSettings === undefined) {
     parsed.emailSettings = null;
   }
+  
+  // Migrate old address format to split address fields
+  if (parsed.contacts && Array.isArray(parsed.contacts)) {
+    for (const contact of parsed.contacts) {
+      // If addressLine1 is missing/undefined, try to migrate from old 'address' field
+      if (!contact.addressLine1 || typeof contact.addressLine1 !== 'string') {
+        if (contact.address && typeof contact.address === 'string') {
+          // Parse the old address format: "Street\nCity, State ZIP" or similar
+          const lines = contact.address.split('\n').map((line: string) => line.trim()).filter((line: string) => line);
+          
+          if (lines.length > 0) {
+            contact.addressLine1 = lines[0] || '';
+            contact.addressLine2 = lines.length > 1 ? lines[1] : '';
+          } else {
+            contact.addressLine1 = '';
+            contact.addressLine2 = '';
+          }
+        } else {
+          contact.addressLine1 = '';
+          contact.addressLine2 = '';
+        }
+      }
+      
+      // Remove the old 'address' field if it exists (strict schema doesn't allow it)
+      delete contact.address;
+      
+      // Ensure all required address fields exist as strings
+      if (typeof contact.addressLine1 !== 'string') contact.addressLine1 = '';
+      if (typeof contact.addressLine2 !== 'string') contact.addressLine2 = '';
+      if (typeof contact.city !== 'string') contact.city = '';
+      if (typeof contact.state !== 'string') contact.state = '';
+      if (typeof contact.zip !== 'string') contact.zip = '';
+      
+      // Ensure all other fields exist as strings if missing
+      const schema = {
+        dateAdded: '', type: '', sendCompassionCards: '', cardTypes: '', name: '',
+        email: '', phone: '', cardNumber: '', few: '', memberContact: '',
+        amcContact: '', description: '', familyStatus: '', cardsWeek1: '',
+        cardsWeek2: '', cardsWeek3: '', additionalCards: '', totalCardCount: '',
+        otherActions: '', needVisit: '', visitDate: '', visitNotes: '',
+        bibleStudyStatus: '', studyStartDate: '', studyNotes: '', studyProgress: '',
+        hth: '', hthSignupDate: '', outcome: '', outcomeDate: '', mentor: '',
+        tryAgainDate: '', whyContact: '', whyFew: ''
+      };
+      for (const [key, defaultValue] of Object.entries(schema)) {
+        if (typeof contact[key] !== 'string') {
+          contact[key] = defaultValue;
+        }
+      }
+    }
+  }
+  
   return localDataSchema.parse(parsed);
 }
 
@@ -49,21 +101,36 @@ async function handleEmailRequest(request: IncomingMessage, response: ServerResp
     // Dynamic import to avoid bundling EmailService in browser
     const { EmailService } = await import('./src/lib/emailService.js');
     const payload = JSON.parse(body) as any;
-    const { type, settings, to, subject, body: emailBody } = payload;
+    const { type, settings, to } = payload;
 
-    if (!type || !settings || !to || !subject || !emailBody) {
-      respond(response, 400, 'Missing required fields.');
+    if (!type || !settings || !to) {
+      respond(response, 400, 'Missing required fields: type, settings, to.');
       return;
     }
 
     const emailService = new EmailService(settings);
     let result;
 
-    if (type === 'visit-assignment') {
+    if (type === 'test') {
+      const { subject, body: emailBody } = payload;
+      if (!subject || !emailBody) {
+        respond(response, 400, 'Missing required fields for test email: subject, body.');
+        return;
+      }
+      result = await emailService.send({ to, subject, body: emailBody });
+    } else if (type === 'visit-assignment') {
       const { vars } = payload;
+      if (!vars) {
+        respond(response, 400, 'Missing required fields for visit-assignment: vars.');
+        return;
+      }
       result = await emailService.sendVisitAssignment(to, vars);
     } else if (type === 'followup-assignment') {
       const { vars } = payload;
+      if (!vars) {
+        respond(response, 400, 'Missing required fields for followup-assignment: vars.');
+        return;
+      }
       result = await emailService.sendFollowUpAssignment(to, vars);
     } else {
       respond(response, 400, 'Unknown email type.');

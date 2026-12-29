@@ -1,7 +1,7 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { contactDisplayName } from '../../domain/contact';
+import { contactDisplayName, formatFullAddress } from '../../domain/contact';
 import { isOpen, localDate, sortFollowUps, taskStatuses, taskTypes, type FollowUp } from '../../domain/followUp';
 import { useSheetSession } from '../../hooks/sheetSession';
 import { createWorkflowTabs, inspectWorkflow, WorkflowSheet } from '../../lib/workflowSheet';
@@ -9,12 +9,14 @@ import { cardQueueCsv } from '../../lib/cardCsv';
 import { FollowUpForm } from './FollowUpForm';
 import { resolveWorkflowUser } from '../../domain/workflowIdentity';
 import { localActor } from '../../repositories/LocalRepository';
+import { useToast } from '../../contexts/ToastContext';
 import type { WorkflowRepository } from '../../repositories/WorkflowRepository';
 
 export function WorkflowPage({ kind }: { kind: 'cards' | 'followups' }) {
   const spreadsheetId = import.meta.env.VITE_GOOGLE_SPREADSHEET_ID;
   const { session, repository, workflowRepository, mode } = useSheetSession();
   const queryClient = useQueryClient();
+  const { addToast } = useToast();
   const workflowWritePending = useIsMutating({ mutationKey: ['workflow-write'] }) > 0;
   const service = useMemo(() => mode === 'local' ? workflowRepository : session && spreadsheetId ? new WorkflowSheet(session.token, spreadsheetId, session.identity) : undefined, [mode, session, spreadsheetId, workflowRepository]);
   const [queue, setQueue] = useState('All open');
@@ -46,8 +48,12 @@ export function WorkflowPage({ kind }: { kind: 'cards' | 'followups' }) {
     mutationKey: ['workflow-write'],
     mutationFn: (action: () => Promise<void>) => action(),
     onSuccess: async () => {
-      setMessage(mode === 'local' ? 'Saved.' : 'Saved and verified.');
+      addToast(kind === 'cards' ? 'Card assignment saved!' : 'Follow-up saved!', 'success');
+      setMessage('');
       await queryClient.invalidateQueries({ queryKey: ['workflow'] });
+    },
+    onError: (error) => {
+      addToast(error instanceof Error ? error.message : 'Failed to save', 'error');
     },
   });
   const completionMutation = useMutation({
@@ -60,8 +66,12 @@ export function WorkflowPage({ kind }: { kind: 'cards' | 'followups' }) {
       setCompletionTask(undefined);
       setCompletionNote('');
       setNextTitle('');
-      setMessage(mode === 'local' ? 'Follow-up completed. Choose Completed to view it.' : 'Follow-up completed and verified. Choose Completed to view it.');
+      addToast(kind === 'cards' ? 'Card visit completed!' : 'Follow-up completed!', 'success');
+      setMessage('');
       await queryClient.invalidateQueries({ queryKey: ['workflow'] });
+    },
+    onError: (error) => {
+      addToast(error instanceof Error ? error.message : 'Failed to complete', 'error');
     },
   });
   const setup = useMutation({
@@ -162,7 +172,7 @@ export function WorkflowPage({ kind }: { kind: 'cards' | 'followups' }) {
               const visit = workflow.data.tasks.find((item) => item.taskId === card?.visitTaskId);
               return <tr key={contact.id}>
                 <td><Link className="contact-name" to={`/contacts/${contact.id}`}>{contactDisplayName(contact)}</Link><span className="table-secondary">Recorded visit date: {contact.visitDate || '—'}</span></td>
-                <td>{contact.cardTypes || '—'}<span className="table-secondary">{contact.address || 'No address recorded'}</span></td>
+                <td>{contact.cardTypes || '—'}<span className="table-secondary">{formatFullAddress(contact) || 'No address recorded'}</span></td>
                 <td>Weeks 1–3: {[contact.cardsWeek1, contact.cardsWeek2, contact.cardsWeek3].map((value) => value || '0').join(' / ')}<span className="table-secondary">Additional: {contact.additionalCards || '0'} · Total: {contact.totalCardCount || '—'}</span></td>
                 <td>{visit ? `${visit.status} · ${taskName(visit.assignedToUserId)}` : 'Visitor needs assignment'}
                   {visit && isOpen(visit) && !visit.assignedToUserId && <span className="table-secondary">Visitor needs assignment</span>}

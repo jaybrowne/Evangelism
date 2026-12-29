@@ -58,23 +58,23 @@ async function loadSheet(token: string, spreadsheetId: string): Promise<SheetSta
   if (!layout.success) throw new Error('Could not inspect the 2026 sheet layout safely.');
   const sheet = layout.data.sheets[0];
   const { sheetId, gridProperties: { columnCount } } = sheet.properties;
-  if (columnCount < 37) throw new Error('The 2026 sheet has fewer than 37 columns. Coordinator review is required.');
-  if (sheet.merges?.some(overlapsAL)) throw new Error('Column AL intersects a merged cell. No changes were made.');
-  if (sheet.protectedRanges?.some((item) => !item.range || overlapsAL(item.range))) {
+  if (columnCount < 41) throw new Error('The 2026 sheet has fewer than 41 columns. Coordinator review is required.');
+  if (sheet.merges?.some(overlapsAP)) throw new Error('Column AP intersects a merged cell. No changes were made.');
+  if (sheet.protectedRanges?.some((item) => !item.range || overlapsAP(item.range))) {
     throw new Error('Column AL intersects a protected range. No changes were made.');
   }
   let contactValues: Array<Array<string | number | boolean>>;
   let idValues: Array<Array<string | number | boolean>> = [];
   let idFormulas: string[][] = [];
-  if (columnCount === 37) {
-    contactValues = await readRange(token, spreadsheetId, `${SHEET}!A:AF`);
+  if (columnCount === 41) {
+    contactValues = await readRange(token, spreadsheetId, `${SHEET}!A:AJ`);
   } else {
     const params = new URLSearchParams();
-    params.append('ranges', `${SHEET}!A:AF`);
-    params.append('ranges', `${SHEET}!AL:AL`);
+    params.append('ranges', `${SHEET}!A:AJ`);
+    params.append('ranges', `${SHEET}!AP:AP`);
     const [valuesResult, formulas] = await Promise.all([
       sheetsRequest(token, `${encodeURIComponent(spreadsheetId)}/values:batchGet?${params}`),
-      readRange(token, spreadsheetId, `${SHEET}!AL:AL`, 'FORMULA'),
+      readRange(token, spreadsheetId, `${SHEET}!AP:AP`, 'FORMULA'),
     ]);
     const parsed = z.object({
       valueRanges: z.array(z.object({
@@ -88,18 +88,18 @@ async function loadSheet(token: string, spreadsheetId: string): Promise<SheetSta
   }
   const rows = Array.from({ length: Math.max(contactValues.length, idValues.length, idFormulas.length) }, (_, index) => {
     const row = normalizeRow((contactValues[index] ?? []).map(String));
-    row[37] = idValues[index]?.[0] === undefined ? '' : String(idValues[index][0]);
-    if ((idFormulas[index]?.[0] ?? '') !== row[37]) {
-      throw new Error('Column AL contains a formula or changed while being read. No changes were made.');
+    row[41] = idValues[index]?.[0] === undefined ? '' : String(idValues[index][0]);
+    if ((idFormulas[index]?.[0] ?? '') !== row[41]) {
+      throw new Error('Column AP contains a formula or changed while being read. No changes were made.');
     }
     return row;
   });
   if (!rows.length || !contactHeadersMatch(rows[0])) {
     throw new Error('The 2026 sheet headers do not match the expected schema. No changes were made.');
   }
-  const header = rows[0][37];
+  const header = rows[0][41];
   if (header !== '' && header !== 'Contact ID') {
-    throw new Error('Column AL is already in use. No changes were made; coordinator review is required.');
+    throw new Error('Column AP is already in use. No changes were made; coordinator review is required.');
   }
   const seen = new Set<string>();
   const contacts: LocatedContact[] = [];
@@ -129,14 +129,14 @@ async function loadSheet(token: string, spreadsheetId: string): Promise<SheetSta
   return { rows, contacts, header, sheetId, columnCount };
 }
 
-function overlapsAL(range: z.infer<typeof rangeSchema>): boolean {
-  return (range.startColumnIndex ?? 0) <= 37 && (range.endColumnIndex ?? Number.POSITIVE_INFINITY) > 37;
+function overlapsAP(range: z.infer<typeof rangeSchema>): boolean {
+  return (range.startColumnIndex ?? 0) <= 41 && (range.endColumnIndex ?? Number.POSITIVE_INFINITY) > 41;
 }
 
 async function verifyColumnSafety(token: string, spreadsheetId: string, state: SheetState): Promise<void> {
-  if (state.columnCount === 37) return;
+  if (state.columnCount === 41) return;
   const params = new URLSearchParams({
-    ranges: `${SHEET}!AL:AL`,
+    ranges: `${SHEET}!AP:AP`,
     includeGridData: 'true',
     fields: 'sheets(properties(sheetId,title,gridProperties(columnCount)),merges,protectedRanges(range,warningOnly),data(startColumn,startRow,rowData(values(userEnteredValue,userEnteredFormat,note,dataValidation))))',
   });
@@ -144,10 +144,10 @@ async function verifyColumnSafety(token: string, spreadsheetId: string, state: S
   const parsed = metadataSchema.safeParse(result);
   if (!parsed.success) throw new Error('Could not inspect the 2026 sheet layout safely. No changes were made.');
   const sheet = parsed.data.sheets[0];
-  if (sheet.properties.gridProperties.columnCount < 38) throw new Error('Column AL is outside the sheet grid. Coordinator review is required.');
-  if (sheet.merges?.some(overlapsAL)) throw new Error('Column AL intersects a merged cell. No changes were made.');
-  if (sheet.protectedRanges?.some((item) => !item.range || overlapsAL(item.range))) {
-    throw new Error('Column AL intersects a protected range. No changes were made.');
+  if (sheet.properties.gridProperties.columnCount < 42) throw new Error('Column AP is outside the sheet grid. Coordinator review is required.');
+  if (sheet.merges?.some(overlapsAP)) throw new Error('Column AP intersects a merged cell. No changes were made.');
+  if (sheet.protectedRanges?.some((item) => !item.range || overlapsAP(item.range))) {
+    throw new Error('Column AP intersects a protected range. No changes were made.');
   }
   const targets = new Set(state.contacts.filter(({ record }) => !record.id).map(({ rowNumber }) => rowNumber - 1));
   if (!state.header) targets.add(0);
@@ -155,7 +155,7 @@ async function verifyColumnSafety(token: string, spreadsheetId: string, state: S
     targets.has((grid.startRow ?? 0) + index) && row.values?.some((cell) =>
       cell.userEnteredValue !== undefined || cell.note !== undefined
       || cell.dataValidation !== undefined)));
-  if (used) throw new Error('A target cell in column AL contains data, notes, or validation. ID values were not written.');
+  if (used) throw new Error('A target cell in column AP contains data, notes, or validation. ID values were not written.');
 }
 
 export type IdentityInspection = { contacts: number; missing: number; headerExists: boolean; needsColumn: boolean };
@@ -176,12 +176,12 @@ export async function migrateContactIds(token: string, spreadsheetId: string): P
   await verifyColumnSafety(token, spreadsheetId, state);
   const data: Array<{ range: string; values: string[][] }> = [];
   const assigned = new Map<number, string>();
-  if (!state.header) data.push({ range: `${SHEET}!AL1`, values: [['Contact ID']] });
+  if (!state.header) data.push({ range: `${SHEET}!AP1`, values: [['Contact ID']] });
   for (const contact of state.contacts) {
     if (!contact.record.id) {
       const id = crypto.randomUUID();
       assigned.set(contact.rowNumber, id);
-      data.push({ range: `${SHEET}!AL${contact.rowNumber}`, values: [[id]] });
+      data.push({ range: `${SHEET}!AP${contact.rowNumber}`, values: [[id]] });
     }
   }
   if (!data.length) return inspectContactIds(token, spreadsheetId);
@@ -191,7 +191,7 @@ export async function migrateContactIds(token: string, spreadsheetId: string): P
     throw new Error('The 2026 sheet changed during inspection. No IDs were written; refresh and inspect again.');
   }
   await verifyColumnSafety(token, spreadsheetId, latest);
-  if (state.columnCount === 37) {
+  if (state.columnCount === 41) {
     try {
       await sheetsRequest(token, `${encodeURIComponent(spreadsheetId)}:batchUpdate`, {
         method: 'POST',
@@ -202,12 +202,12 @@ export async function migrateContactIds(token: string, spreadsheetId: string): P
     }
     try {
       const expanded = await loadSheet(token, spreadsheetId);
-      if (expanded.sheetId !== state.sheetId || expanded.columnCount !== 38 || JSON.stringify(expanded.rows) !== JSON.stringify(state.rows)) {
-        throw new Error('The sheet changed while adding column AL.');
+      if (expanded.sheetId !== state.sheetId || expanded.columnCount !== 42 || JSON.stringify(expanded.rows) !== JSON.stringify(state.rows)) {
+        throw new Error('The sheet changed while adding column AP.');
       }
       await verifyColumnSafety(token, spreadsheetId, expanded);
     } catch (reason) {
-      throw new Error(`${reason instanceof Error ? reason.message : 'Column verification failed.'} Column AL was added, but IDs were not written. Inspect the test sheet before retrying.`);
+      throw new Error(`${reason instanceof Error ? reason.message : 'Column verification failed.'} Column AP was added, but IDs were not written. Inspect the test sheet before retrying.`);
     }
   }
   try {
@@ -225,7 +225,7 @@ export async function migrateContactIds(token: string, spreadsheetId: string): P
       || after.contacts.some((contact, index) =>
         contact.rowNumber !== state.contacts[index].rowNumber
         || contact.record.id !== (assigned.get(contact.rowNumber) ?? state.contacts[index].record.id)
-        || JSON.stringify(contact.snapshot.slice(0, 37)) !== JSON.stringify(state.contacts[index].snapshot.slice(0, 37)))) {
+        || JSON.stringify(contact.snapshot.slice(0, 41)) !== JSON.stringify(state.contacts[index].snapshot.slice(0, 41)))) {
       throw new Error('The saved IDs or source rows did not match.');
     }
     return verified;
@@ -290,7 +290,7 @@ export async function updateSheetContact(
   if (!isContactRow(projected)) {
     throw new Error('An unnamed contact must have a Type and contact details so it can be identified.');
   }
-  const formulaPath = `${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`${SHEET}!A${target.rowNumber}:AF${target.rowNumber}`)}?valueRenderOption=FORMULA`;
+  const formulaPath = `${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`${SHEET}!A${target.rowNumber}:AJ${target.rowNumber}`)}?valueRenderOption=FORMULA`;
   const result = await sheetsRequest(token, formulaPath);
   const parsed = z.object({ values: z.array(z.array(z.union([z.string(), z.number(), z.boolean()]))).optional() }).safeParse(result);
   if (!parsed.success) throw new Error('Could not inspect existing formulas. No changes were made.');
@@ -301,7 +301,7 @@ export async function updateSheetContact(
   let dateFormats: Array<string | undefined> = [];
   if (changes.some(({ key, value }) => dateFields.has(key) && value !== '')) {
     const params = new URLSearchParams({
-      ranges: `${SHEET}!A${target.rowNumber}:AF${target.rowNumber}`,
+      ranges: `${SHEET}!A${target.rowNumber}:AJ${target.rowNumber}`,
       includeGridData: 'true',
       fields: 'sheets(data(rowData(values(effectiveFormat(numberFormat(type))))))',
     });
@@ -340,7 +340,7 @@ export async function updateSheetContact(
   try {
     const updated = (await getLocatedContacts(token, spreadsheetId)).find(({ record }) => record.id === id);
     if (!updated) throw new Error('The contact could not be found after saving.');
-    const verifyResult = await sheetsRequest(token, `${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`${SHEET}!A${updated.rowNumber}:AF${updated.rowNumber}`)}?valueRenderOption=UNFORMATTED_VALUE`);
+    const verifyResult = await sheetsRequest(token, `${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`${SHEET}!A${updated.rowNumber}:AJ${updated.rowNumber}`)}?valueRenderOption=UNFORMATTED_VALUE`);
     const verifyParsed = z.object({ values: z.array(z.array(z.union([z.string(), z.number(), z.boolean()]))).optional() }).safeParse(verifyResult);
     if (!verifyParsed.success) throw new Error('Google returned an invalid verification response.');
     const saved = verifyParsed.data.values?.[0] ?? [];

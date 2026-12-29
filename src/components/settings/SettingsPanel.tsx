@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { emailSettingsSchema, type EmailSettings } from '../../domain/emailSettings';
+import { useToast } from '../../contexts/ToastContext';
 
 interface Props {
   settings: EmailSettings | null;
@@ -11,9 +12,11 @@ interface Props {
 
 export function SettingsPanel({ settings, onSave, disabled = false }: Props) {
   const [isSaving, setIsSaving] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
   const [message, setMessage] = useState('');
+  const { addToast } = useToast();
 
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<EmailSettings>({
+  const { register, handleSubmit, formState: { errors }, reset, watch } = useForm<EmailSettings>({
     resolver: zodResolver(emailSettingsSchema),
     defaultValues: settings || {
       smtpHost: '',
@@ -23,27 +26,83 @@ export function SettingsPanel({ settings, onSave, disabled = false }: Props) {
       fromEmail: '',
       fromName: '',
       visitAssignmentTemplate: '{volunteerName}, you have been assigned to visit {prospectName} at {prospectAddress}. Please let us know if you have any questions.',
-      followUpAssignmentTemplate: '{volunteerName}, please follow up on {prospectName}. Task: {taskType}. Due: {dueDate}',
+      followUpAssignmentTemplate: '{volunteerName}, please follow up on {prospectName}.\n\nTask: {taskType}\nDue Date: {dueDate}\nDetails: {description}\n\nContact Information:\nAddress: {prospectAddress}\nPhone: {prospectPhone}\nEmail: {prospectEmail}\n\nPlease let us know if you have any questions.',
     },
   });
+
+  const formValues = watch();
 
   const onSubmit: SubmitHandler<EmailSettings> = async (data) => {
     setIsSaving(true);
     setMessage('');
     try {
       await onSave(data);
-      setMessage('Settings saved successfully!');
-      setTimeout(() => setMessage(''), 3000);
+      addToast('Email settings saved successfully!', 'success');
+      setMessage('');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Failed to save settings');
+      const errorMsg = error instanceof Error ? error.message : 'Failed to save settings';
+      addToast(errorMsg, 'error');
+      setMessage(errorMsg);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const sendTestEmail = async () => {
+    setIsTesting(true);
+    setMessage('');
+    try {
+      const response = await fetch('/Evangelism/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'test',
+          settings: formValues,
+          to: formValues.fromEmail,
+          subject: 'Test Email from Outreach Contact Manager',
+          body: 'If you received this email, your SMTP settings are configured correctly!',
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP ${response.status}`);
+      }
+
+      const result = await response.json() as any;
+      if (result.success) {
+        addToast('Test email sent successfully!', 'success');
+        setMessage('');
+      } else {
+        const errorMsg = result.error || 'Failed to send test email';
+        addToast(errorMsg, 'error');
+        setMessage(errorMsg);
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : 'Failed to send test email';
+      addToast(errorMsg, 'error');
+      setMessage(errorMsg);
+    } finally {
+      setIsTesting(false);
     }
   };
 
   return (
     <div className="settings-panel">
       <h2>Email Settings</h2>
+      
+      <div className="settings-info">
+        <h3>Gmail Setup Instructions</h3>
+        <p>If you use Gmail with 2FA enabled, you must generate an <strong>App Password</strong> instead of using your regular Gmail password:</p>
+        <ol>
+          <li>Make sure <strong>2-Step Verification is enabled</strong> on your Google Account</li>
+          <li>Go directly to <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a></li>
+          <li>Select "Mail" and "Windows Computer" (or your device type)</li>
+          <li>Google will generate a 16-character password — use this in the SMTP Password field below, and enter your email address in the SMTP User field</li>
+        </ol>
+        <p style={{marginTop: '12px', fontSize: '13px', fontStyle: 'italic'}}>After saving, click "Send Test Email" to verify your settings work correctly.</p>
+      </div>
+
       <form onSubmit={handleSubmit(onSubmit)}>
         <fieldset disabled={disabled || isSaving}>
           <div className="form-group">
@@ -145,11 +204,14 @@ export function SettingsPanel({ settings, onSave, disabled = false }: Props) {
           </div>
 
           <div className="form-actions">
-            <button type="submit" disabled={isSaving}>
+            <button type="submit" disabled={isSaving || isTesting}>
               {isSaving ? 'Saving...' : 'Save Settings'}
             </button>
-            <button type="button" onClick={() => reset()} disabled={isSaving}>
+            <button type="button" onClick={() => reset()} disabled={isSaving || isTesting}>
               Reset
+            </button>
+            <button type="button" onClick={sendTestEmail} disabled={isSaving || isTesting} className="button-secondary">
+              {isTesting ? 'Sending...' : 'Send Test Email'}
             </button>
           </div>
         </fieldset>
@@ -173,6 +235,49 @@ export function SettingsPanel({ settings, onSave, disabled = false }: Props) {
         .settings-panel h2 {
           margin-top: 0;
           color: #333;
+        }
+
+        .settings-info {
+          margin-bottom: 24px;
+          padding: 16px;
+          background-color: #f0f8ff;
+          border-left: 4px solid #0066cc;
+          border-radius: 4px;
+        }
+
+        .settings-info h3 {
+          margin-top: 0;
+          margin-bottom: 12px;
+          color: #0052a3;
+          font-size: 16px;
+        }
+
+        .settings-info p {
+          margin: 0 0 12px 0;
+          color: #333;
+          font-size: 14px;
+          line-height: 1.5;
+        }
+
+        .settings-info ol {
+          margin: 0;
+          padding-left: 20px;
+          color: #333;
+          font-size: 14px;
+          line-height: 1.6;
+        }
+
+        .settings-info li {
+          margin-bottom: 8px;
+        }
+
+        .settings-info a {
+          color: #0066cc;
+          text-decoration: none;
+        }
+
+        .settings-info a:hover {
+          text-decoration: underline;
         }
 
         .form-group {

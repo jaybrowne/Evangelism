@@ -10,7 +10,7 @@ export function ContactFormPage() {
   const queryClient = useQueryClient();
   const { data: workflow } = useQuery({
     queryKey: ['workflow', mode],
-    queryFn: () => workflowRepository.list(),
+    queryFn: () => workflowRepository!.list(),
     enabled: Boolean(workflowRepository),
   });
   const mutation = useMutation({

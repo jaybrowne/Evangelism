@@ -33,7 +33,10 @@ export function ContactListPage() {
           <h1>Contacts</h1>
           <p className="page-subtitle">Search and manage contacts.</p>
         </div>
-        {(mode === 'demo' || mode === 'local') && <Link className="button button-primary" to="/contacts/new">Add contact <span aria-hidden="true">+</span></Link>}
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {(mode === 'demo' || mode === 'local') && <Link className="button button-primary" to="/contacts/import">Import from Excel</Link>}
+          {(mode === 'demo' || mode === 'local') && <Link className="button button-primary" to="/contacts/new">Add contact <span aria-hidden="true">+</span></Link>}
+        </div>
       </div>
 
       <div className="filter-bar">

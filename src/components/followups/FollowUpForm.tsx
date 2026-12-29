@@ -2,6 +2,7 @@ import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-quer
 import { useId, useState } from 'react';
 import { contactDisplayName, type ContactRecord } from '../../domain/contact';
 import { priorities, taskTypes, type AppUser, type FollowUp } from '../../domain/followUp';
+import { useToast } from '../../contexts/ToastContext';
 import type { WorkflowRepository } from '../../repositories/WorkflowRepository';
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 export function FollowUpForm({ service, actor, users, disabled, local, contactId: fixedContactId, contacts }: Props) {
   const id = useId();
   const queryClient = useQueryClient();
+  const { addToast } = useToast();
   const workflowWritePending = useIsMutating({ mutationKey: ['workflow-write'] }) > 0;
   const [selectedContactId, setSelectedContactId] = useState('');
   const [taskType, setTaskType] = useState<FollowUp['taskType']>('General Follow-up');
@@ -33,6 +35,7 @@ export function FollowUpForm({ service, actor, users, disabled, local, contactId
       setTitle('');
       setDescription('');
       setDueDate('');
+      addToast(local ? 'Follow-up saved.' : 'Follow-up saved and verified.', 'success');
       await queryClient.invalidateQueries({ queryKey: ['workflow'] });
     },
   });
@@ -54,7 +57,6 @@ export function FollowUpForm({ service, actor, users, disabled, local, contactId
   }}>
     <h2>New follow-up</h2>
     {mutation.error && <p className="form-error" role="alert">{mutation.error.message}</p>}
-    {mutation.isSuccess && <p role="status">{local ? 'Follow-up saved.' : 'Follow-up saved and verified.'}</p>}
     <div className="form-grid">
       {contacts && <div className="form-field"><label htmlFor={`${id}-contact`}>Contact</label><select required id={`${id}-contact`} value={selectedContactId} onChange={(event) => setSelectedContactId(event.target.value)}><option value="">Choose contact</option>{contacts.map((contact) => <option key={contact.id} value={contact.id}>{contactDisplayName(contact)}</option>)}</select></div>}
       <div className="form-field"><label htmlFor={`${id}-type`}>Type</label><select id={`${id}-type`} value={taskType} onChange={(event) => setTaskType(event.target.value as FollowUp['taskType'])}>{taskTypes.map((value) => <option key={value}>{value}</option>)}</select></div>
